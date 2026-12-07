@@ -1,115 +1,88 @@
 
 import mongoose from "mongoose";
+
 import {
-  BUSINESS_INDUSTRIES,
   BUSINESS_STATUS,
   ONBOARDING_STATUS,
+  ONBOARDING_STEPS,
 } from "../utils/constants.js";
 
 const businessSchema = new mongoose.Schema(
   {
     name: {
       type: String,
-      required: true,
       trim: true,
-      maxlength: 120,
-    },
-
-    slug: {
-      type: String,
-      required: true,
-      lowercase: true,
-      trim: true,
-      match: /^[a-z0-9-]+$/,
-    },
-
-    ownerUserId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-      index: true,
-    },
-
-    industry: {
-      type: String,
-      enum: BUSINESS_INDUSTRIES,
-      required: true,
-    },
-
-    description: {
-      type: String,
-      trim: true,
-      maxlength: 500,
-      default: "",
-    },
-
-    email: {
-      type: String,
-      lowercase: true,
-      trim: true,
+      maxlength: 150,
       default: null,
     },
 
     phone: {
       type: String,
       trim: true,
+      maxlength: 30,
+      default: null,
+    },
+
+    alternativePhone: {
+      type: String,
+      trim: true,
+      maxlength: 30,
       default: null,
     },
 
     website: {
       type: String,
       trim: true,
+      maxlength: 255,
       default: null,
     },
 
-    address: {
-      street: { type: String, trim: true, default: "" },
-      city: { type: String, trim: true, default: "" },
-      state: { type: String, trim: true, default: "" },
-      country: { type: String, trim: true, default: "" },
-      postalCode: { type: String, trim: true, default: "" },
+    description: {
+      type: String,
+      trim: true,
+      maxlength: 1000,
+      default: null,
     },
 
-    settings: {
-      currency: {
-        type: String,
-        default: "NGN",
-        uppercase: true,
-      },
+    logo: {
+      type: String,
+      trim: true,
+      default: null,
+    },
 
-      timezone: {
-        type: String,
-        default: "Africa/Lagos",
-      },
+    category: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "BusinessCategory",
+      default: null,
+    },
 
-      dateFormat: {
-        type: String,
-        default: "DD/MM/YYYY",
-      },
-
-      taxEnabled: {
-        type: Boolean,
-        default: false,
-      },
-
-      taxRate: {
-        type: Number,
-        min: 0,
-        max: 100,
-        default: 0,
-      },
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
     },
 
     status: {
       type: String,
       enum: Object.values(BUSINESS_STATUS),
-      default: BUSINESS_STATUS.ACTIVE,
+      default: BUSINESS_STATUS.INACTIVE,
     },
 
     onboardingStatus: {
       type: String,
       enum: Object.values(ONBOARDING_STATUS),
-      default: ONBOARDING_STATUS.NOT_STARTED,
+      default: ONBOARDING_STATUS.IN_PROGRESS,
+    },
+
+    currentOnboardingStep: {
+      type: String,
+      enum: Object.values(ONBOARDING_STEPS),
+      default: ONBOARDING_STEPS.BUSINESS_INFORMATION,
+    },
+
+    onboardingStartedAt: {
+      type: Date,
+      default: Date.now,
     },
 
     onboardingCompletedAt: {
@@ -123,12 +96,8 @@ const businessSchema = new mongoose.Schema(
   }
 );
 
-businessSchema.index(
-  { slug: 1 },
-  { unique: true }
-);
-
-businessSchema.index({ ownerUserId: 1, createdAt: -1 });
+businessSchema.index({ createdBy: 1, createdAt: -1 });
+businessSchema.index({ category: 1 });
 
 const Business =
   mongoose.models.Business ||

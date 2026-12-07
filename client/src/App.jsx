@@ -1,6 +1,8 @@
 import { BrowserRouter } from "react-router-dom";
 import { GoogleOAuthProvider } from "@react-oauth/google";
+
 import AppRoutes from "./routes/AppRoutes";
+import AuthInitializer from "./components/auth/AuthInitializer";
 
 const App = () => {
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
@@ -12,7 +14,9 @@ const App = () => {
   return (
     <GoogleOAuthProvider clientId={googleClientId || ""}>
       <BrowserRouter>
-        <AppRoutes />
+        <AuthInitializer>
+          <AppRoutes />
+        </AuthInitializer>
       </BrowserRouter>
     </GoogleOAuthProvider>
   );
