@@ -17,8 +17,16 @@ import {
 
 const COOKIE_NAME = "cieos_refresh";
 
+// ============================================
+// CLIENT TYPE
+// ============================================
+
 const isMobileClient = (req) =>
   req.get("x-client-type") === "mobile";
+
+// ============================================
+// REFRESH COOKIE OPTIONS
+// ============================================
 
 const cookieOptions = () => ({
   httpOnly: true,
@@ -29,29 +37,51 @@ const cookieOptions = () => ({
   maxAge: 7 * 24 * 60 * 60 * 1000,
 });
 
+// ============================================
+// SEND AUTHENTICATION SESSION
+// ============================================
+
 const sendSession = (req, res, session) => {
-  if (isMobileClient(req)) {
-    return {
-      user: session.user,
-      accessToken: session.accessToken,
-      refreshToken: session.refreshToken,
-      refreshTokenExpiresAt: session.refreshTokenExpiresAt,
-    };
-  }
-
-  res.cookie(COOKIE_NAME, session.refreshToken, cookieOptions());
-
-  return {
+  const response = {
     user: session.user,
     accessToken: session.accessToken,
     refreshTokenExpiresAt: session.refreshTokenExpiresAt,
+
+    // Present for Google login responses.
+    ...(typeof session.isNewUser === "boolean"
+      ? { isNewUser: session.isNewUser }
+      : {}),
   };
+
+  // Mobile clients receive the refresh token in the response.
+  if (isMobileClient(req)) {
+    return {
+      ...response,
+      refreshToken: session.refreshToken,
+    };
+  }
+
+  // Web clients receive the refresh token through an HTTP-only cookie.
+  res.cookie(
+    COOKIE_NAME,
+    session.refreshToken,
+    cookieOptions()
+  );
+
+  return response;
 };
+
+// ============================================
+// GET REFRESH TOKEN
+// ============================================
 
 const getRefreshToken = (req) =>
   req.cookies?.[COOKIE_NAME] || req.body?.refreshToken;
 
+// ============================================
 // REGISTER
+// ============================================
+
 export const register = asyncHandler(async (req, res) => {
   const result = await registerUser(req.body);
 
@@ -66,14 +96,30 @@ export const register = asyncHandler(async (req, res) => {
   );
 });
 
+// ============================================
 // VERIFY EMAIL
-export const verifyEmailAddress = asyncHandler(async (req, res) => {
-  const result = await verifyEmail(req.body.token);
+// VERIFY AND AUTOMATICALLY CREATE SESSION
+// ============================================
 
-  return successResponse(res, result.message);
-});
+export const verifyEmailAddress = asyncHandler(
+  async (req, res) => {
+    const session = await verifyEmail(req.body.token, {
+      userAgent: req.get("user-agent"),
+      ipAddress: req.ip,
+    });
 
+    return successResponse(
+      res,
+      session.message,
+      sendSession(req, res, session)
+    );
+  }
+);
+
+// ============================================
 // EMAIL/PASSWORD LOGIN
+// ============================================
+
 export const login = asyncHandler(async (req, res) => {
   const session = await loginUser(req.body, {
     userAgent: req.get("user-agent"),
@@ -87,24 +133,32 @@ export const login = asyncHandler(async (req, res) => {
   );
 });
 
+// ============================================
 // GOOGLE LOGIN
-export const googleLogin = asyncHandler(async (req, res) => {
-  const session = await googleLoginUser(
-    req.body.credential,
-    {
-      userAgent: req.get("user-agent"),
-      ipAddress: req.ip,
-    }
-  );
+// ============================================
 
-  return successResponse(
-    res,
-    "Google login successful.",
-    sendSession(req, res, session)
-  );
-});
+export const googleLogin = asyncHandler(
+  async (req, res) => {
+    const session = await googleLoginUser(
+      req.body.credential,
+      {
+        userAgent: req.get("user-agent"),
+        ipAddress: req.ip,
+      }
+    );
 
+    return successResponse(
+      res,
+      "Google login successful.",
+      sendSession(req, res, session)
+    );
+  }
+);
+
+// ============================================
 // REFRESH SESSION
+// ============================================
+
 export const refresh = asyncHandler(async (req, res) => {
   const refreshToken = getRefreshToken(req);
 
@@ -120,7 +174,10 @@ export const refresh = asyncHandler(async (req, res) => {
   );
 });
 
+// ============================================
 // LOGOUT
+// ============================================
+
 export const logout = asyncHandler(async (req, res) => {
   await logoutUser(getRefreshToken(req));
 
@@ -129,32 +186,53 @@ export const logout = asyncHandler(async (req, res) => {
     maxAge: undefined,
   });
 
-  return successResponse(res, "Logged out successfully.");
-});
-
-// LOGOUT ALL DEVICES
-export const logoutEverywhere = asyncHandler(async (req, res) => {
-  await logoutAllDevices(req.user.id);
-
-  res.clearCookie(COOKIE_NAME, {
-    ...cookieOptions(),
-    maxAge: undefined,
-  });
-
   return successResponse(
     res,
-    "All active sessions have been terminated."
+    "Logged out successfully."
   );
 });
 
+// ============================================
+// LOGOUT ALL DEVICES
+// ============================================
+
+export const logoutEverywhere = asyncHandler(
+  async (req, res) => {
+    await logoutAllDevices(req.user.id);
+
+    res.clearCookie(COOKIE_NAME, {
+      ...cookieOptions(),
+      maxAge: undefined,
+    });
+
+    return successResponse(
+      res,
+      "All active sessions have been terminated."
+    );
+  }
+);
+
+// ============================================
 // FORGOT PASSWORD
-export const forgotPassword = asyncHandler(async (req, res) => {
-  const result = await requestPasswordReset(req.body.email);
+// ============================================
 
-  return successResponse(res, result.message);
-});
+export const forgotPassword = asyncHandler(
+  async (req, res) => {
+    const result = await requestPasswordReset(
+      req.body.email
+    );
 
+    return successResponse(
+      res,
+      result.message
+    );
+  }
+);
+
+// ============================================
 // RESET PASSWORD
+// ============================================
+
 export const resetPasswordController = asyncHandler(
   async (req, res) => {
     const result = await resetPassword(
@@ -162,17 +240,25 @@ export const resetPasswordController = asyncHandler(
       req.body.newPassword
     );
 
-    return successResponse(res, result.message);
+    return successResponse(
+      res,
+      result.message
+    );
   }
 );
 
+// ============================================
 // CURRENT USER
-export const currentUser = asyncHandler(async (req, res) => {
-  const user = await getCurrentUser(req.user.id);
+// ============================================
 
-  return successResponse(
-    res,
-    "User profile retrieved successfully.",
-    user
-  );
-});
+export const currentUser = asyncHandler(
+  async (req, res) => {
+    const user = await getCurrentUser(req.user.id);
+
+    return successResponse(
+      res,
+      "User profile retrieved successfully.",
+      user
+    );
+  }
+);

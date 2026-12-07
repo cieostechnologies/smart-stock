@@ -109,9 +109,17 @@ const RegisterPage = () => {
     setSubmittingGoogle(true);
 
     try {
-      await googleLogin(credentialResponse.credential);
+      const result = await googleLogin(credentialResponse.credential);
 
-      navigate("/dashboard", { replace: true });
+      if (result.isNewUser) {
+        navigate("/onboarding-welcome", {
+          replace: true,
+        });
+      } else {
+        navigate("/dashboard", {
+          replace: true,
+        });
+      }
     } catch {
       // Authentication store handles the error.
     } finally {

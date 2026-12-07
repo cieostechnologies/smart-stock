@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import AuthLayout from "../../layouts/AuthLayout";
 import StatusIcon from "../../components/auth/StatusIcon";
@@ -7,17 +7,16 @@ import useAuthStore from "../../stores/authStore";
 
 const VerifyEmailPage = () => {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
 
   const token = searchParams.get("token");
   const email = searchParams.get("email") || "";
 
   const verifyEmail = useAuthStore((state) => state.verifyEmail);
-  const isLoading = useAuthStore((state) => state.isLoading);
   const error = useAuthStore((state) => state.error);
   const clearError = useAuthStore((state) => state.clearError);
 
   const [message, setMessage] = useState("");
-  const [verified, setVerified] = useState(false);
   const [verifying, setVerifying] = useState(Boolean(token));
 
   const attempted = useRef(false);
@@ -27,52 +26,46 @@ const VerifyEmailPage = () => {
   }, [clearError]);
 
   useEffect(() => {
-    // No token, but an email exists:
-    // This is the redirect immediately after successful registration.
-    // Show the correct instruction instead of a missing-token error.
-    if (!token && email) {
-      setVerifying(false);
-      setMessage(
-        `Your account has been created successfully. Please check your inbox at ${email} for the verification email.`,
-      );
-      return;
-    }
-
-    // No token and no email: this is an incomplete verification link.
     if (!token) {
       setVerifying(false);
+
+      if (email) {
+        setMessage(
+          `Your account has been created successfully. Please check your inbox at ${email} for the verification email.`,
+        );
+      }
+
       return;
     }
 
-    // Prevent duplicate verification requests.
+    // Avoid duplicate verification requests.
     if (attempted.current) return;
 
     attempted.current = true;
 
     const confirmEmail = async () => {
       setVerifying(true);
+      clearError();
 
       try {
-        const result = await verifyEmail(token);
+        await verifyEmail(token);
 
-        setMessage(
-          result?.message || "Your email has been verified successfully.",
-        );
-
-        setVerified(true);
+        // verifyEmail has already saved the session in Zustand.
+        navigate("/onboarding-welcome", {
+          replace: true,
+        });
       } catch {
-        // The authentication store provides the error message.
-        setVerified(false);
+        // The store exposes the error message.
       } finally {
         setVerifying(false);
       }
     };
 
     confirmEmail();
-  }, [token, email, verifyEmail]);
+  }, [token, email, verifyEmail, navigate, clearError]);
 
   // VERIFICATION IN PROGRESS
-  if (verifying || (Boolean(token) && isLoading)) {
+  if (verifying) {
     return (
       <AuthLayout
         title="Verifying your email"
@@ -85,32 +78,6 @@ const VerifyEmailPage = () => {
             <span className="spinner spinner-accent" />
             Verifying your email...
           </p>
-        </div>
-      </AuthLayout>
-    );
-  }
-
-  // EMAIL VERIFIED SUCCESSFULLY
-  if (verified) {
-    return (
-      <AuthLayout
-        title="Email verified"
-        subtitle="Your account is ready. Sign in to start managing your stock."
-      >
-        <div className="auth-form">
-          <StatusIcon type="check" />
-
-          <p className="status-text">{message}</p>
-
-          <Link
-            to="/login"
-            state={{
-              message: "Email verified successfully. You can now sign in.",
-            }}
-            className="auth-button"
-          >
-            Continue to sign in
-          </Link>
         </div>
       </AuthLayout>
     );
@@ -135,7 +102,7 @@ const VerifyEmailPage = () => {
 
             <p>1. Open your email inbox.</p>
 
-            <p>2. Find the CIEOS Smart Inventory verification email.</p>
+            <p>2. Find the Smart Stock verification email.</p>
 
             <p>3. Click the verification link inside the email.</p>
 

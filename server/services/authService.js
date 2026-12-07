@@ -31,6 +31,7 @@ const createError = (message, statusCode) => {
 const createRandomToken = () =>
   crypto.randomBytes(32).toString("hex");
 
+// PUBLIC USER DATA
 const publicUser = (user) => ({
   id: user._id,
   firstName: user.firstName,
@@ -43,6 +44,7 @@ const publicUser = (user) => ({
   accountStatus: user.accountStatus,
 });
 
+// CREATE AUTHENTICATED SESSION
 const createUserSession = async (user, metadata = {}) => {
   user.lastLoginAt = new Date();
   await user.save();
@@ -63,7 +65,10 @@ const createUserSession = async (user, metadata = {}) => {
   };
 };
 
+// ============================================
 // REGISTER USER
+// ============================================
+
 export const registerUser = async (data) => {
   const email = data.email.toLowerCase().trim();
 
@@ -101,8 +106,19 @@ export const registerUser = async (data) => {
   };
 };
 
+// ============================================
 // VERIFY EMAIL
-export const verifyEmail = async (rawToken) => {
+// VERIFY EMAIL AND CREATE SESSION
+// ============================================
+
+export const verifyEmail = async (rawToken, metadata = {}) => {
+  if (!rawToken || typeof rawToken !== "string") {
+    throw createError(
+      "A valid verification token is required.",
+      400
+    );
+  }
+
   const tokenHash = hashToken(rawToken);
 
   const verificationToken = await EmailVerificationToken.findOne({
@@ -124,6 +140,13 @@ export const verifyEmail = async (rawToken) => {
     throw createError("User account not found.", 404);
   }
 
+  if (user.accountStatus !== "ACTIVE") {
+    throw createError(
+      "Your account is not active.",
+      403
+    );
+  }
+
   user.emailVerified = true;
   user.emailVerifiedAt = new Date();
 
@@ -137,24 +160,37 @@ export const verifyEmail = async (rawToken) => {
     _id: { $ne: verificationToken._id },
   });
 
+  // Automatically authenticate the user after verification.
+  const session = await createUserSession(user, metadata);
+
   return {
+    ...session,
     message: "Email address verified successfully.",
   };
 };
 
+// ============================================
 // EMAIL AND PASSWORD LOGIN
+// ============================================
+
 export const loginUser = async (data, metadata = {}) => {
   const email = data.email.toLowerCase().trim();
 
   const user = await User.findOne({ email }).select("+password");
 
-  if (!user || !user.password ||
-      !(await user.comparePassword(data.password))) {
+  if (
+    !user ||
+    !user.password ||
+    !(await user.comparePassword(data.password))
+  ) {
     throw createError("Invalid email or password.", 401);
   }
 
   if (user.accountStatus !== "ACTIVE") {
-    throw createError("Your account is not active.", 403);
+    throw createError(
+      "Your account is not active.",
+      403
+    );
   }
 
   if (!user.emailVerified) {
@@ -167,7 +203,11 @@ export const loginUser = async (data, metadata = {}) => {
   return createUserSession(user, metadata);
 };
 
+// ============================================
 // GOOGLE LOGIN
+// IDENTIFY NEW GOOGLE REGISTRATIONS
+// ============================================
+
 export const googleLoginUser = async (
   credential,
   metadata = {}
@@ -180,7 +220,10 @@ export const googleLoginUser = async (
   }
 
   if (!credential || typeof credential !== "string") {
-    throw createError("Google credential is required.", 400);
+    throw createError(
+      "Google credential is required.",
+      400
+    );
   }
 
   let payload;
@@ -216,6 +259,9 @@ export const googleLoginUser = async (
   const googleId = payload.sub;
   const email = payload.email.toLowerCase().trim();
 
+  // Only true when a brand-new user account is created.
+  let isNewUser = false;
+
   let user = await User.findOne({ googleId });
 
   if (user) {
@@ -250,7 +296,7 @@ export const googleLoginUser = async (
 
       await user.save();
     } else {
-      // Create a new Google account.
+      // Create a genuinely new Google account.
       user = await User.create({
         firstName: payload.given_name || "Google",
         lastName: payload.family_name || "User",
@@ -261,11 +307,16 @@ export const googleLoginUser = async (
         emailVerifiedAt: new Date(),
         phone: null,
       });
+
+      isNewUser = true;
     }
   }
 
   if (user.accountStatus !== "ACTIVE") {
-    throw createError("Your account is not active.", 403);
+    throw createError(
+      "Your account is not active.",
+      403
+    );
   }
 
   if (!user.emailVerified) {
@@ -275,16 +326,27 @@ export const googleLoginUser = async (
     );
   }
 
-  return createUserSession(user, metadata);
+  const session = await createUserSession(user, metadata);
+
+  return {
+    ...session,
+    isNewUser,
+  };
 };
 
+// ============================================
 // REFRESH USER SESSION
+// ============================================
+
 export const refreshUserSession = async (
   rawToken,
   metadata = {}
 ) => {
   if (!rawToken) {
-    throw createError("Refresh token is required.", 401);
+    throw createError(
+      "Refresh token is required.",
+      401
+    );
   }
 
   const tokenHash = hashToken(rawToken);
@@ -318,7 +380,10 @@ export const refreshUserSession = async (
     storedToken.revokedAt = new Date();
     await storedToken.save();
 
-    throw createError("Refresh token has expired.", 401);
+    throw createError(
+      "Refresh token has expired.",
+      401
+    );
   }
 
   const user = await User.findById(storedToken.userId);
@@ -331,7 +396,10 @@ export const refreshUserSession = async (
     storedToken.revokedAt = new Date();
     await storedToken.save();
 
-    throw createError("Account is unavailable.", 403);
+    throw createError(
+      "Account is unavailable.",
+      403
+    );
   }
 
   const nextRefresh = await createRefreshToken({
@@ -375,7 +443,10 @@ export const refreshUserSession = async (
   };
 };
 
+// ============================================
 // LOGOUT
+// ============================================
+
 export const logoutUser = async (rawToken) => {
   if (!rawToken) return;
 
@@ -392,7 +463,10 @@ export const logoutUser = async (rawToken) => {
   );
 };
 
+// ============================================
 // LOGOUT ALL DEVICES
+// ============================================
+
 export const logoutAllDevices = async (userId) => {
   await RefreshToken.updateMany(
     {
@@ -409,7 +483,10 @@ export const logoutAllDevices = async (userId) => {
   };
 };
 
+// ============================================
 // REQUEST PASSWORD RESET
+// ============================================
+
 export const requestPasswordReset = async (email) => {
   const user = await User.findOne({
     email: email.toLowerCase().trim(),
@@ -442,7 +519,10 @@ export const requestPasswordReset = async (email) => {
   };
 };
 
+// ============================================
 // RESET PASSWORD
+// ============================================
+
 export const resetPassword = async (rawToken, newPassword) => {
   const tokenHash = hashToken(rawToken);
 
@@ -463,7 +543,10 @@ export const resetPassword = async (rawToken, newPassword) => {
     .select("+password");
 
   if (!user) {
-    throw createError("User account not found.", 404);
+    throw createError(
+      "User account not found.",
+      404
+    );
   }
 
   user.password = newPassword;
@@ -487,12 +570,18 @@ export const resetPassword = async (rawToken, newPassword) => {
   };
 };
 
+// ============================================
 // GET CURRENT USER
+// ============================================
+
 export const getCurrentUser = async (userId) => {
   const user = await User.findById(userId);
 
   if (!user) {
-    throw createError("User account not found.", 404);
+    throw createError(
+      "User account not found.",
+      404
+    );
   }
 
   return publicUser(user);

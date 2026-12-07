@@ -13,17 +13,16 @@ import {
   verifyEmail as verifyEmailService,
 } from "../services/authService";
 
-// Extract the actual payload from the API response
+// Extract the actual payload from the API response.
 const getPayload = (response) => response?.data ?? response;
 
-// Extract meaningful API errors
+// Extract meaningful API errors.
 const getErrorMessage = (error, fallback) =>
   error?.response?.data?.message ||
   error?.message ||
   fallback;
 
 export const useAuthStore = create((set) => ({
-  // Authentication state
   user: null,
   accessToken: null,
   isAuthenticated: false,
@@ -39,8 +38,7 @@ export const useAuthStore = create((set) => ({
       const response = await registerService(userData);
       const data = getPayload(response);
 
-      // Registration does not log the user in.
-      // The user must verify their email first.
+      // Registration does not authenticate the user.
       set({ isLoading: false, error: null });
 
       return data;
@@ -99,6 +97,7 @@ export const useAuthStore = create((set) => ({
         error: null,
       });
 
+      // Includes isNewUser from the backend.
       return data;
     } catch (error) {
       set({
@@ -110,7 +109,7 @@ export const useAuthStore = create((set) => ({
     }
   },
 
-  // VERIFY EMAIL
+  // VERIFY EMAIL AND AUTHENTICATE USER
   verifyEmail: async (token) => {
     set({ isLoading: true, error: null });
 
@@ -118,8 +117,18 @@ export const useAuthStore = create((set) => ({
       const response = await verifyEmailService(token);
       const data = getPayload(response);
 
+      if (!data?.user || !data?.accessToken) {
+        throw new Error(
+          "Email was verified, but the authentication session was not returned."
+        );
+      }
+
       set({
+        user: data.user,
+        accessToken: data.accessToken,
+        isAuthenticated: true,
         isLoading: false,
+        isInitialized: true,
         error: null,
       });
 
@@ -217,7 +226,10 @@ export const useAuthStore = create((set) => ({
     } catch (error) {
       set({
         isLoading: false,
-        error: getErrorMessage(error, "Password reset failed."),
+        error: getErrorMessage(
+          error,
+          "Password reset failed."
+        ),
       });
 
       throw error;
@@ -236,6 +248,7 @@ export const useAuthStore = create((set) => ({
         accessToken: null,
         isAuthenticated: false,
         isLoading: false,
+        isInitialized: true,
         error: null,
       });
     }
@@ -253,6 +266,7 @@ export const useAuthStore = create((set) => ({
         accessToken: null,
         isAuthenticated: false,
         isLoading: false,
+        isInitialized: true,
         error: null,
       });
     }
