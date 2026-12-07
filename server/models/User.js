@@ -1,6 +1,7 @@
 
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
+
 import {
   PLATFORM_ROLES,
   ACCOUNT_STATUS,
@@ -31,11 +32,20 @@ const userSchema = new mongoose.Schema(
       index: true,
     },
 
+    // Optional for Google-only accounts.
     password: {
       type: String,
-      required: true,
+      required: false,
       minlength: 8,
       select: false,
+    },
+
+    // Google's unique account identifier.
+    googleId: {
+      type: String,
+      unique: true,
+      sparse: true,
+      default: undefined,
     },
 
     phone: {
@@ -89,19 +99,29 @@ const userSchema = new mongoose.Schema(
 
 // Hash password whenever a new password is saved.
 userSchema.pre("save", async function () {
-  if (!this.isModified("password")) return;
+  if (!this.isModified("password") || !this.password) {
+    return;
+  }
 
   const salt = await bcrypt.genSalt(12);
+
   this.password = await bcrypt.hash(this.password, salt);
 });
 
-// Compare a supplied password with the stored hash.
-userSchema.methods.comparePassword = async function (candidatePassword) {
+// Compare supplied password with stored hash.
+userSchema.methods.comparePassword = async function (
+  candidatePassword
+) {
+  if (!this.password || !candidatePassword) {
+    return false;
+  }
+
   return bcrypt.compare(candidatePassword, this.password);
 };
 
 // Avoid overwriting an already compiled model.
 const User =
-  mongoose.models.User || mongoose.model("User", userSchema);
+  mongoose.models.User ||
+  mongoose.model("User", userSchema);
 
 export default User;

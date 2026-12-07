@@ -1,63 +1,21 @@
-import { useEffect, useState } from "react";
-import api from "./services/api";
+import { BrowserRouter } from "react-router-dom";
+import { GoogleOAuthProvider } from "@react-oauth/google";
+import AppRoutes from "./routes/AppRoutes";
 
-function App() {
-  const [status, setStatus] = useState("Checking connection...");
-  const [database, setDatabase] = useState("Checking...");
+const App = () => {
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
-  useEffect(() => {
-    const checkConnection = async () => {
-      try {
-        const response = await api.get("/health");
-
-        setStatus(response.data.data.server);
-        setDatabase(response.data.data.database);
-      } catch (error) {
-        console.error("API connection failed:", error.message);
-
-        setStatus("offline");
-        setDatabase("unavailable");
-      }
-    };
-
-    checkConnection();
-  }, []);
+  if (!googleClientId) {
+    console.error("VITE_GOOGLE_CLIENT_ID is not configured.");
+  }
 
   return (
-    <main
-      style={{
-        fontFamily: "Arial, sans-serif",
-        minHeight: "100vh",
-        display: "grid",
-        placeItems: "center",
-        background: "#f4f6f9",
-      }}
-    >
-      <section
-        style={{
-          background: "#ffffff",
-          padding: "40px",
-          borderRadius: "12px",
-          textAlign: "center",
-          boxShadow: "0 4px 20px rgba(0,0,0,0.08)",
-        }}
-      >
-        <h1>Smart Inventory</h1>
-
-        <p>Frontend Application</p>
-
-        <p>
-          Server: <strong>{status}</strong>
-        </p>
-
-        <p>
-          Database: <strong>{database}</strong>
-        </p>
-
-        <p>API: {import.meta.env.VITE_API_URL}</p>
-      </section>
-    </main>
+    <GoogleOAuthProvider clientId={googleClientId || ""}>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </GoogleOAuthProvider>
   );
-}
+};
 
 export default App;
