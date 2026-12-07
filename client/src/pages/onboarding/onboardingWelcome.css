@@ -1,0 +1,251 @@
+
+.onboarding-welcome {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.welcome-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 22px;
+  color: #22d355;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.welcome-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22d355;
+  box-shadow: 0 0 12px rgba(34, 211, 85, 0.5);
+}
+
+.welcome-heading {
+  margin-bottom: 25px;
+}
+
+.welcome-heading h2 {
+  margin: 0 0 12px;
+  color: #ffffff;
+  font-size: clamp(25px, 4vw, 32px);
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -1px;
+}
+
+.welcome-heading h2 span {
+  color: #22d355;
+}
+
+.welcome-heading p {
+  margin: 0;
+  max-width: 430px;
+  color: #929a9e;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.welcome-setup-card {
+  padding: 23px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.welcome-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.welcome-card-label {
+  color: #22d355;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.3px;
+}
+
+.welcome-card-top h3 {
+  margin: 8px 0 0;
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.welcome-card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+  border: 1px solid rgba(34, 211, 85, 0.2);
+  border-radius: 11px;
+  color: #22d355;
+  background: rgba(34, 211, 85, 0.08);
+}
+
+.welcome-card-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.welcome-card-description {
+  margin: 15px 0 20px;
+  color: #929a9e;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.welcome-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+  padding: 18px 0;
+  margin-bottom: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.welcome-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+}
+
+.welcome-step-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 29px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  color: #22d355;
+  background: rgba(34, 211, 85, 0.09);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.welcome-step strong {
+  display: block;
+  margin: 1px 0 5px;
+  color: #e8edef;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.welcome-step small {
+  display: block;
+  color: #858e92;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.welcome-primary-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 8px;
+  color: #07150b;
+  background: #22d355;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.welcome-primary-button:hover:not(:disabled) {
+  background: #35e968;
+  transform: translateY(-1px);
+}
+
+.welcome-primary-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.welcome-primary-button > span:last-child {
+  font-size: 19px;
+}
+
+.welcome-button-spinner {
+  width: 15px;
+  height: 15px;
+  border: 2px solid rgba(7, 21, 11, 0.25);
+  border-top-color: #07150b;
+  border-radius: 50%;
+  animation: welcome-spin 0.7s linear infinite;
+}
+
+@keyframes welcome-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.welcome-skip-button {
+  display: block;
+  width: 100%;
+  padding: 13px;
+  margin-top: 5px;
+  border: none;
+  color: #a1aaad;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.welcome-skip-button:hover:not(:disabled) {
+  color: #ffffff;
+}
+
+.welcome-skip-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.welcome-error {
+  padding: 11px 13px;
+  margin-bottom: 15px;
+  border: 1px solid rgba(255, 90, 90, 0.2);
+  border-radius: 7px;
+  color: #ff8585;
+  background: rgba(255, 70, 70, 0.07);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.welcome-footer-note {
+  margin: 18px 0 0;
+  color: #747e82;
+  font-size: 11px;
+  line-height: 1.7;
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .onboarding-welcome {
+    max-width: 100%;
+  }
+
+  .welcome-setup-card {
+    padding: 18px;
+  }
+
+  .welcome-heading h2 {
+    font-size: 26px;
+  }
+}
