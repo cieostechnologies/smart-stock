@@ -29,7 +29,18 @@ const RegisterPage = () => {
   const [submittingGoogle, setSubmittingGoogle] = useState(false);
 
   useEffect(() => {
+    console.log("[REGISTER] Register page mounted.");
+    console.log("[REGISTER] Current auth state:", {
+      isAuthenticated: useAuthStore.getState().isAuthenticated,
+      isInitialized: useAuthStore.getState().isInitialized,
+      hasUser: Boolean(useAuthStore.getState().user),
+    });
+
     clearError();
+
+    return () => {
+      console.log("[REGISTER] Register page unmounted.");
+    };
   }, [clearError]);
 
   const handleChange = (event) => {
@@ -44,8 +55,11 @@ const RegisterPage = () => {
     setMessage("");
   };
 
+  // NORMAL EMAIL REGISTRATION
   const handleSubmit = async (event) => {
     event.preventDefault();
+
+    console.group("[REGISTER] EMAIL REGISTRATION");
 
     clearError();
     setMessage("");
@@ -55,27 +69,44 @@ const RegisterPage = () => {
     const email = form.email.trim().toLowerCase();
     const phone = form.phone.trim();
 
+    console.log("1. Validating registration form.");
+
     if (!firstName || !lastName || !email) {
+      console.warn("Registration validation failed: missing fields.");
       setMessage("Please complete all required fields.");
+      console.groupEnd();
       return;
     }
 
     if (form.password.length < 12) {
+      console.warn("Registration validation failed: password too short.");
       setMessage("Your password must contain at least 12 characters.");
+      console.groupEnd();
       return;
     }
 
     if (form.password.length > 128) {
+      console.warn("Registration validation failed: password too long.");
       setMessage("Your password cannot exceed 128 characters.");
+      console.groupEnd();
       return;
     }
 
     if (form.password !== form.confirmPassword) {
+      console.warn("Registration validation failed: passwords mismatch.");
       setMessage("Passwords do not match.");
+      console.groupEnd();
       return;
     }
 
     try {
+      console.log("2. Sending registration request.", {
+        firstName,
+        lastName,
+        email,
+        hasPhone: Boolean(phone),
+      });
+
       const result = await register({
         firstName,
         lastName,
@@ -83,6 +114,10 @@ const RegisterPage = () => {
         phone: phone || undefined,
         password: form.password,
       });
+
+      console.log("3. Registration successful:", result);
+
+      console.log("4. Navigating to email verification page.");
 
       navigate(`/verify-email?email=${encodeURIComponent(email)}`, {
         replace: true,
@@ -93,14 +128,42 @@ const RegisterPage = () => {
           email,
         },
       });
-    } catch {
-      // Authentication store handles the error.
+
+      console.log("5. Verification navigation requested.");
+    } catch (err) {
+      console.error("[REGISTER] EMAIL REGISTRATION FAILED:", err);
+      console.error("Error message:", err.message);
+      console.error("HTTP status:", err.response?.status);
+      console.error("Backend response:", err.response?.data);
+
+      setMessage(
+        err.response?.data?.message ||
+          err.message ||
+          "Registration failed. Please try again.",
+      );
+    } finally {
+      console.log("[REGISTER] Email registration process finished.");
+      console.groupEnd();
     }
   };
 
+  // GOOGLE REGISTRATION / LOGIN
   const handleGoogleSuccess = async (credentialResponse) => {
+    console.group("[GOOGLE AUTH] SIGNUP / LOGIN");
+
+    console.log("1. Google success callback triggered.");
+
+    console.log("2. Google response information:", {
+      hasCredential: Boolean(credentialResponse?.credential),
+      select_by: credentialResponse?.select_by,
+    });
+
     if (!credentialResponse?.credential) {
+      console.error("Google did not return a valid credential.");
+
       setMessage("Google authentication did not return a valid credential.");
+
+      console.groupEnd();
       return;
     }
 
@@ -109,22 +172,106 @@ const RegisterPage = () => {
     setSubmittingGoogle(true);
 
     try {
+      console.log("3. Sending Google credential to backend.");
+
       const result = await googleLogin(credentialResponse.credential);
 
-      if (result.isNewUser) {
+      console.log("4. Backend Google authentication completed.");
+
+      // Do not log credentials or access/refresh tokens.
+      console.log("5. Backend response details:", {
+        isNewUser: result?.isNewUser,
+        hasUser: Boolean(result?.user),
+        userId: result?.user?.id,
+        email: result?.user?.email,
+        emailVerified: result?.user?.emailVerified,
+        hasAccessToken: Boolean(result?.accessToken),
+        message: result?.message,
+      });
+
+      const authState = useAuthStore.getState();
+
+      console.log("6. Zustand authentication state:", {
+        isAuthenticated: authState.isAuthenticated,
+        isInitialized: authState.isInitialized,
+        hasUser: Boolean(authState.user),
+        userId: authState.user?.id,
+        hasAccessToken: Boolean(authState.accessToken),
+      });
+
+      if (!authState.isAuthenticated || !authState.accessToken) {
+        throw new Error(
+          "Google login returned, but the authentication store was not updated.",
+        );
+      }
+
+      if (result?.isNewUser === true) {
+        console.log("7. New Google user detected.");
+        console.log("8. Destination: /onboarding-welcome");
+
         navigate("/onboarding-welcome", {
           replace: true,
         });
-      } else {
+
+        console.log("9. Onboarding welcome navigation requested.");
+      } else if (result?.isNewUser === false) {
+        console.log("7. Existing Google user detected.");
+        console.log("8. Destination: /dashboard");
+
         navigate("/dashboard", {
           replace: true,
         });
+
+        console.log("9. Dashboard navigation requested.");
+      } else {
+        console.error(
+          "Backend did not return a valid isNewUser boolean.",
+          result,
+        );
+
+        throw new Error(
+          "The backend did not identify whether this is a new Google user.",
+        );
       }
-    } catch {
-      // Authentication store handles the error.
+    } catch (err) {
+      console.error("[GOOGLE AUTH] AUTHENTICATION FAILED.");
+      console.error("Error message:", err.message);
+      console.error("HTTP status:", err.response?.status);
+      console.error("Backend response:", err.response?.data);
+      console.error("Full error:", err);
+
+      console.log("Auth state after failure:", {
+        isAuthenticated: useAuthStore.getState().isAuthenticated,
+        hasUser: Boolean(useAuthStore.getState().user),
+        hasAccessToken: Boolean(useAuthStore.getState().accessToken),
+      });
+
+      setMessage(
+        err.response?.data?.message ||
+          err.message ||
+          "Google authentication failed. Please try again.",
+      );
     } finally {
       setSubmittingGoogle(false);
+
+      console.log("10. Google authentication process finished.");
+
+      console.groupEnd();
     }
+  };
+
+  const handleGoogleError = () => {
+    console.error(
+      "[GOOGLE AUTH] Google OAuth failed before backend authentication.",
+    );
+
+    setMessage("Google sign-in failed. Please try again.");
+  };
+
+  const handleGoogleNonOAuthError = (error) => {
+    console.error("[GOOGLE AUTH] Non-OAuth error:", error);
+
+    setMessage("Google sign-in was interrupted. Please try again.");
   };
 
   const mismatch =
@@ -139,6 +286,7 @@ const RegisterPage = () => {
         <div className="auth-name-grid">
           <div className="form-group">
             <label htmlFor="firstName">First name</label>
+
             <input
               id="firstName"
               name="firstName"
@@ -153,6 +301,7 @@ const RegisterPage = () => {
 
           <div className="form-group">
             <label htmlFor="lastName">Last name</label>
+
             <input
               id="lastName"
               name="lastName"
@@ -168,6 +317,7 @@ const RegisterPage = () => {
 
         <div className="form-group">
           <label htmlFor="email">Email address</label>
+
           <input
             id="email"
             type="email"
@@ -267,9 +417,8 @@ const RegisterPage = () => {
           ) : (
             <GoogleLogin
               onSuccess={handleGoogleSuccess}
-              onError={() => {
-                setMessage("Google sign-in failed. Please try again.");
-              }}
+              onError={handleGoogleError}
+              onNonOAuthError={handleGoogleNonOAuthError}
               text="signup_with"
               shape="rectangular"
               width="100%"
