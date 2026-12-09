@@ -5,7 +5,7 @@ import {
   startBusinessOnboarding,
   getMyBusinesses,
   getBusinessById,
-  updateBusinessInformation,
+  completeBusinessOnboarding,
 } from "../services/businessService.js";
 
 import {
@@ -57,15 +57,18 @@ export const getBusinessController = async (req, res) => {
   );
 };
 
-// Save Business Information.
-export const saveBusinessInformation = async (req, res) => {
+// Submit the complete onboarding form.
+export const completeBusinessOnboardingController = async (
+  req,
+  res
+) => {
   const { id } = req.params;
 
   if (!mongoose.Types.ObjectId.isValid(id)) {
     return errorResponse(res, "Invalid business ID.", 400);
   }
 
-  const business = await updateBusinessInformation(
+  const business = await completeBusinessOnboarding(
     req.user.id,
     id,
     req.body
@@ -73,7 +76,7 @@ export const saveBusinessInformation = async (req, res) => {
 
   return successResponse(
     res,
-    "Business information saved successfully.",
+    "Business onboarding completed successfully.",
     { business }
   );
 };

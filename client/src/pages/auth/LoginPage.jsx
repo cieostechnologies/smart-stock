@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { GoogleLogin } from "@react-oauth/google";
@@ -93,10 +92,42 @@ const LoginPage = () => {
     setSubmittingGoogle(true);
 
     try {
-      await googleLogin(credential);
-      navigate("/dashboard", { replace: true });
-    } catch {
-      // The authentication store provides the error.
+      console.log("[GOOGLE LOGIN] Starting Google authentication...");
+
+      const result = await googleLogin(credential);
+
+      const authState = useAuthStore.getState();
+
+      console.log("[GOOGLE LOGIN] Backend response:", {
+        isNewUser: result?.isNewUser,
+        user: result?.user?.email,
+        authenticated: authState.isAuthenticated,
+      });
+
+      if (!authState.isAuthenticated || !authState.accessToken) {
+        throw new Error("Google authentication was not completed.");
+      }
+
+      if (result?.isNewUser === true) {
+        console.log("[GOOGLE LOGIN] New user → onboarding welcome");
+
+        navigate("/onboarding-welcome", { replace: true });
+      } else if (result?.isNewUser === false) {
+        console.log("[GOOGLE LOGIN] Existing user → dashboard");
+
+        navigate("/dashboard", { replace: true });
+      } else {
+        throw new Error("Unable to determine the Google account status.");
+      }
+    } catch (err) {
+      console.error("[GOOGLE LOGIN] Failed:", err);
+
+      if (!error) {
+        setLocalError({
+          message: err.message || "Google sign-in failed.",
+          details: ["Please try again."],
+        });
+      }
     } finally {
       setSubmittingGoogle(false);
     }
@@ -119,12 +150,7 @@ const LoginPage = () => {
       subtitle="Sign in to see what's happening with your stock today."
     >
       <form className="auth-form" onSubmit={handleSubmit}>
-        {notice && (
-          <AuthFeedback
-            type="success"
-            message={notice}
-          />
-        )}
+        {notice && <AuthFeedback type="success" message={notice} />}
 
         <AuthFeedback
           type="error"
@@ -205,8 +231,7 @@ const LoginPage = () => {
         </div>
 
         <p className="auth-switch">
-          Don't have an account?{" "}
-          <Link to="/register">Create an account</Link>
+          Don't have an account? <Link to="/register">Create an account</Link>
         </p>
       </form>
     </AuthLayout>

@@ -7,11 +7,11 @@ import {
   startBusiness,
   getMyBusinessesController,
   getBusinessController,
-  saveBusinessInformation,
+  completeBusinessOnboardingController,
 } from "../controllers/businessController.js";
 
 import {
-  businessInformationValidator,
+  businessOnboardingValidator,
   validateBusinessRequest,
 } from "../validators/businessValidators.js";
 
@@ -19,21 +19,21 @@ const router = Router();
 
 router.use(authMiddleware);
 
-// Start or resume business onboarding.
+// Start or resume a draft business.
 router.post("/start", startBusiness);
 
 // Get all businesses owned by the logged-in user.
 router.get("/mine", getMyBusinessesController);
 
-// Get a specific business.
+// Get one business.
 router.get("/:id", getBusinessController);
 
-// Save business information.
+// Submit all six onboarding steps in one request.
 router.patch(
-  "/:id/information",
-  businessInformationValidator,
+  "/:id/complete",
+  businessOnboardingValidator,
   validateBusinessRequest,
-  saveBusinessInformation
+  completeBusinessOnboardingController
 );
 
 export default router;

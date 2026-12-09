@@ -37,3 +37,13 @@ export const createBusinessCategory = async (data) => {
   const response = await api.post("/business-categories", data);
   return response.data;
 };
+
+
+export const completeBusinessOnboarding = async (businessId, data) => {
+  const response = await api.patch(
+    `/businesses/${businessId}/complete`,
+    data
+  );
+
+  return response.data;
+};

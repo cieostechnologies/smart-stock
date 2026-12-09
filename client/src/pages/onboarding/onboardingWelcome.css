@@ -1,251 +1,283 @@
+/* Onboarding welcome — standalone page (no AuthLayout) */
 
-.onboarding-welcome {
-  width: 100%;
-  max-width: 480px;
-  margin: 0 auto;
+.ow-page,
+.ow-page *,
+.ow-page *::before,
+.ow-page *::after {
+  box-sizing: border-box;
 }
 
-.welcome-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  margin-bottom: 22px;
-  color: #22d355;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1.2px;
-}
+.ow-page {
+  --bg: #060c19;
+  --panel: #0a1426;
+  --field: #0a1528;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text: #e9eefb;
+  --text-soft: #c6d2ea;
+  --muted: #8b9ab7;
+  --accent: #22d355;
+  --blue: #1d6fe0;
+  --danger: #f87171;
+  --gradient: linear-gradient(135deg, #22d355 0%, #1d6fe0 100%);
+  --btn-gradient: linear-gradient(135deg, #16a34a 0%, #1d6fe0 100%);
 
-.welcome-status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #22d355;
-  box-shadow: 0 0 12px rgba(34, 211, 85, 0.5);
-}
-
-.welcome-heading {
-  margin-bottom: 25px;
-}
-
-.welcome-heading h2 {
-  margin: 0 0 12px;
-  color: #ffffff;
-  font-size: clamp(25px, 4vw, 32px);
-  font-weight: 750;
-  line-height: 1.2;
-  letter-spacing: -1px;
-}
-
-.welcome-heading h2 span {
-  color: #22d355;
-}
-
-.welcome-heading p {
-  margin: 0;
-  max-width: 430px;
-  color: #929a9e;
-  font-size: 13px;
-  line-height: 1.8;
-}
-
-.welcome-setup-card {
-  padding: 23px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 13px;
-  background: rgba(255, 255, 255, 0.025);
-}
-
-.welcome-card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-}
-
-.welcome-card-label {
-  color: #22d355;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 1.3px;
-}
-
-.welcome-card-top h3 {
-  margin: 8px 0 0;
-  color: #ffffff;
-  font-size: 17px;
-  font-weight: 650;
-}
-
-.welcome-card-icon {
+  position: relative;
+  min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 43px;
-  height: 43px;
-  flex-shrink: 0;
-  border: 1px solid rgba(34, 211, 85, 0.2);
-  border-radius: 11px;
-  color: #22d355;
-  background: rgba(34, 211, 85, 0.08);
+  padding: 32px 20px;
+  overflow: hidden;
+  color: var(--text);
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    var(--bg);
+  background-size: 44px 44px, 44px 44px, auto;
 }
 
-.welcome-card-icon svg {
-  width: 22px;
-  height: 22px;
+.ow-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  pointer-events: none;
 }
 
-.welcome-card-description {
-  margin: 15px 0 20px;
-  color: #929a9e;
-  font-size: 12px;
-  line-height: 1.7;
+.ow-glow-a {
+  width: 380px;
+  height: 380px;
+  top: -120px;
+  left: -100px;
+  background: rgba(34, 211, 85, 0.2);
 }
 
-.welcome-steps {
+.ow-glow-b {
+  width: 420px;
+  height: 420px;
+  bottom: -160px;
+  right: -140px;
+  background: rgba(29, 111, 224, 0.28);
+}
+
+/* ---------- Card ---------- */
+
+.ow-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 520px;
+  padding: 40px;
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  background: rgba(10, 20, 38, 0.82);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.ow-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+
+.ow-brand-logo {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  background: none;
+}
+
+.ow-brand-name {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+
+.ow-card h1 {
+  margin: 0 0 12px;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.7px;
+}
+
+.ow-lead {
+  margin: 0 0 28px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+/* ---------- Steps ---------- */
+
+.ow-steps {
+  list-style: none;
+  margin: 0 0 28px;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 17px;
-  padding: 18px 0;
-  margin-bottom: 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  gap: 10px;
 }
 
-.welcome-step {
-  display: flex;
-  align-items: flex-start;
-  gap: 13px;
-}
-
-.welcome-step-number {
+.ow-step {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 29px;
-  height: 29px;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--field);
+}
+
+.ow-step-number {
+  width: 30px;
+  height: 30px;
   flex-shrink: 0;
-  border-radius: 8px;
-  color: #22d355;
-  background: rgba(34, 211, 85, 0.09);
-  font-size: 10px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(34, 211, 85, 0.3);
+  border-radius: 50%;
+  background: rgba(34, 211, 85, 0.08);
+  color: var(--accent);
+  font-size: 13px;
   font-weight: 700;
 }
 
-.welcome-step strong {
+.ow-step strong {
   display: block;
-  margin: 1px 0 5px;
-  color: #e8edef;
-  font-size: 12px;
+  margin-bottom: 2px;
+  color: var(--text);
+  font-size: 14px;
   font-weight: 600;
 }
 
-.welcome-step small {
-  display: block;
-  color: #858e92;
-  font-size: 11px;
+.ow-step span:not(.ow-step-number) {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* ---------- Error ---------- */
+
+.ow-error {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  border-radius: 10px;
+  background: rgba(248, 113, 113, 0.08);
+  color: #fca5a5;
+  font-size: 13px;
   line-height: 1.5;
 }
 
-.welcome-primary-button {
+/* ---------- Buttons ---------- */
+
+.ow-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ow-btn {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 48px;
-  padding: 12px 18px;
-  border: none;
-  border-radius: 8px;
-  color: #07150b;
-  background: #22d355;
-  font-size: 13px;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 11px;
+  font-family: inherit;
+  font-size: 14.5px;
   font-weight: 700;
   cursor: pointer;
-  transition: background 0.2s ease, transform 0.2s ease;
+  transition: transform 0.15s, box-shadow 0.2s, filter 0.2s,
+    border-color 0.2s, background 0.2s;
 }
 
-.welcome-primary-button:hover:not(:disabled) {
-  background: #35e968;
-  transform: translateY(-1px);
+.ow-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
-.welcome-primary-button:disabled {
-  opacity: 0.65;
+.ow-btn:disabled {
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
-.welcome-primary-button > span:last-child {
-  font-size: 19px;
+.ow-btn-primary {
+  border: none;
+  background: var(--btn-gradient);
+  color: #fff;
+  box-shadow: 0 10px 28px rgba(29, 111, 224, 0.28);
 }
 
-.welcome-button-spinner {
-  width: 15px;
-  height: 15px;
-  border: 2px solid rgba(7, 21, 11, 0.25);
-  border-top-color: #07150b;
+.ow-btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+  box-shadow: 0 14px 34px rgba(29, 111, 224, 0.38);
+}
+
+.ow-btn-ghost {
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text-soft);
+}
+
+.ow-btn-ghost:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+}
+
+.ow-note {
+  margin: 18px 0 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.ow-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
   border-radius: 50%;
-  animation: welcome-spin 0.7s linear infinite;
+  animation: ow-spin 0.7s linear infinite;
 }
 
-@keyframes welcome-spin {
+@keyframes ow-spin {
   to {
     transform: rotate(360deg);
   }
 }
 
-.welcome-skip-button {
-  display: block;
-  width: 100%;
-  padding: 13px;
-  margin-top: 5px;
-  border: none;
-  color: #a1aaad;
-  background: transparent;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: color 0.2s ease;
-}
-
-.welcome-skip-button:hover:not(:disabled) {
-  color: #ffffff;
-}
-
-.welcome-skip-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.welcome-error {
-  padding: 11px 13px;
-  margin-bottom: 15px;
-  border: 1px solid rgba(255, 90, 90, 0.2);
-  border-radius: 7px;
-  color: #ff8585;
-  background: rgba(255, 70, 70, 0.07);
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-.welcome-footer-note {
-  margin: 18px 0 0;
-  color: #747e82;
-  font-size: 11px;
-  line-height: 1.7;
-  text-align: center;
-}
+/* ---------- Responsive ---------- */
 
 @media (max-width: 480px) {
-  .onboarding-welcome {
-    max-width: 100%;
+  .ow-page {
+    padding: 20px 14px;
   }
 
-  .welcome-setup-card {
-    padding: 18px;
+  .ow-card {
+    padding: 28px 20px;
+    border-radius: 16px;
   }
 
-  .welcome-heading h2 {
+  .ow-card h1 {
     font-size: 26px;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .ow-spinner {
+    animation-duration: 1.6s;
+  }
+
+  .ow-btn {
+    transition: none;
+  }
+}
+

@@ -1,10 +1,25 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import AuthLayout from "../../layouts/AuthLayout";
-import api from "../../services/api";
+import { startBusinessOnboarding } from "../../services/businessService";
+import logo from "../../assets/logo.png";
 
 import "./onboardingWelcome.css";
+
+const steps = [
+  {
+    title: "Business details",
+    description: "Name, location and currency.",
+  },
+  {
+    title: "Add your products",
+    description: "Enter items and starting stock levels.",
+  },
+  {
+    title: "Start managing stock",
+    description: "Track sales and low-stock alerts.",
+  },
+];
 
 const OnboardingWelcomePage = () => {
   const navigate = useNavigate();
@@ -19,158 +34,120 @@ const OnboardingWelcomePage = () => {
     setError("");
 
     try {
-      // Create a draft business only when the user chooses Get Started.
-      const response = await api.post("/businesses/start");
+      // Start business onboarding using the business service.
+      const response = await startBusinessOnboarding();
 
-      const result = response.data?.data ?? response.data;
+      // Support the possible API response structures.
+      const result = response?.data ?? response;
 
-      const businessId =
-        result?.business?._id ||
-        result?.business?.id ||
-        result?._id ||
-        result?.id;
+      const business = result?.business || result?.data?.business || result;
+
+      const businessId = business?._id || business?.id;
 
       if (!businessId) {
         throw new Error(
-          "Business setup could not be started. Please try again.",
+          "Business setup could not be started because the business ID was not returned.",
         );
       }
 
-      navigate(`/onboarding/${businessId}`, { replace: true });
+      // Navigate to the actual onboarding form.
+      navigate(`/onboarding/${businessId}`, {
+        replace: true,
+      });
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          err.message ||
-          "Something went wrong. Please try again.",
+        err?.response?.data?.message ||
+          err?.message ||
+          "Unable to start your business setup. Please try again.",
       );
-    } finally {
+
       setIsStarting(false);
     }
   };
 
   const handleSkip = () => {
-    navigate("/dashboard", { replace: true });
+    if (isStarting) return;
+
+    navigate("/dashboard", {
+      replace: true,
+    });
   };
 
   return (
-    <AuthLayout
-      title="Let's get your business ready"
-      subtitle="Your account is ready. Take a few minutes to set up your business and make Smart Stock work for you."
-    >
-      <div className="onboarding-welcome">
-        <div className="welcome-status">
-          <span className="welcome-status-dot" />
-          ACCOUNT SUCCESSFULLY VERIFIED
+    <main className="ow-page">
+      <div className="ow-glow ow-glow-a" aria-hidden="true" />
+      <div className="ow-glow ow-glow-b" aria-hidden="true" />
+
+      <section className="ow-card" aria-labelledby="ow-title">
+        {/* BRAND */}
+        <div className="ow-brand">
+          <img className="ow-brand-logo" src={logo} alt="Smart Stock logo" />
+
+          <span className="ow-brand-name">Smart Stock</span>
         </div>
 
-        <div className="welcome-heading">
-          <h2>
-            Welcome to <span>Smart Stock.</span>
-          </h2>
+        {/* INTRODUCTION */}
+        <h1 id="ow-title">Let's set up your business</h1>
 
-          <p>
-            You're one step closer to taking control of your inventory, sales
-            and business operations.
-          </p>
-        </div>
+        <p className="ow-lead">
+          Add your business details and first products so Smart Stock is ready
+          to use. It only takes a few minutes.
+        </p>
 
-        <div className="welcome-setup-card">
-          <div className="welcome-card-top">
-            <div>
-              <span className="welcome-card-label">YOUR NEXT STEP</span>
-              <h3>Set up your business</h3>
-            </div>
+        {/* ONBOARDING STEPS */}
+        <ol className="ow-steps">
+          {steps.map((step, index) => (
+            <li className="ow-step" key={step.title}>
+              <span className="ow-step-number">{index + 1}</span>
 
-            <div className="welcome-card-icon">
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path
-                  d="M3 21V7.5L12 3L21 7.5V21H3Z"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M8 21V14H16V21M8 9H8.01M12 9H12.01M16 9H16.01"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </div>
+              <div>
+                <strong>{step.title}</strong>
+                <span>{step.description}</span>
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        {/* ERROR MESSAGE */}
+        {error && (
+          <div className="ow-error" role="alert">
+            {error}
           </div>
+        )}
 
-          <p className="welcome-card-description">
-            Tell us a little about your business. We'll use this information to
-            organize your workspace.
-          </p>
-
-          <div className="welcome-steps">
-            <div className="welcome-step">
-              <span className="welcome-step-number">01</span>
-              <div>
-                <strong>Business information</strong>
-                <small>Name, business type and contact details</small>
-              </div>
-            </div>
-
-            <div className="welcome-step">
-              <span className="welcome-step-number">02</span>
-              <div>
-                <strong>Inventory setup</strong>
-                <small>Prepare your products and stock records</small>
-              </div>
-            </div>
-
-            <div className="welcome-step">
-              <span className="welcome-step-number">03</span>
-              <div>
-                <strong>Make it yours</strong>
-                <small>Configure your business workspace</small>
-              </div>
-            </div>
-          </div>
-
-          {error && (
-            <div className="welcome-error" role="alert">
-              {error}
-            </div>
-          )}
-
+        {/* ACTIONS */}
+        <div className="ow-actions">
           <button
             type="button"
-            className="welcome-primary-button"
+            className="ow-btn ow-btn-primary"
             onClick={handleGetStarted}
             disabled={isStarting}
           >
             {isStarting ? (
               <>
-                <span className="welcome-button-spinner" />
-                Preparing your workspace...
+                <span className="ow-spinner" aria-hidden="true" />
+                Preparing your setup...
               </>
             ) : (
-              <>
-                Get Started
-                <span aria-hidden="true">→</span>
-              </>
+              "Set up my business"
             )}
           </button>
 
           <button
             type="button"
-            className="welcome-skip-button"
+            className="ow-btn ow-btn-ghost"
             onClick={handleSkip}
             disabled={isStarting}
           >
-            Skip for now
+            I'll do this later
           </button>
         </div>
 
-        <p className="welcome-footer-note">
-          You don't have to finish everything now. You can return to your
-          business setup later.
+        <p className="ow-note">
+          Not ready? You can finish setup anytime from your dashboard.
         </p>
-      </div>
-    </AuthLayout>
+      </section>
+    </main>
   );
 };
 

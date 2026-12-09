@@ -21,7 +21,7 @@ const normalizeOptionalString = (value) => {
   return normalized || null;
 };
 
-const getBusinessInformationFields = (data) => ({
+const getBusinessInformationFields = (data = {}) => ({
   name: data.name.trim(),
   phone: normalizeOptionalString(data.phone),
   alternativePhone: normalizeOptionalString(data.alternativePhone),
@@ -84,8 +84,8 @@ export const getBusinessById = async (userId, businessId) => {
   return business;
 };
 
-// Save or update the Business Information onboarding step.
-export const updateBusinessInformation = async (
+// Save all onboarding steps in one final request.
+export const completeBusinessOnboarding = async (
   userId,
   businessId,
   data
@@ -101,17 +101,52 @@ export const updateBusinessInformation = async (
 
   if (business.onboardingStatus === ONBOARDING_STATUS.COMPLETED) {
     throw createError(
-      "This onboarding process is already completed."
+      "This onboarding process has already been completed."
     );
   }
 
-  const information = getBusinessInformationFields(data);
+  const information = getBusinessInformationFields(
+    data.information
+  );
 
-  Object.assign(business, information);
+  business.set(information);
 
-  // Move to the next onboarding stage after saving business information.
-  business.currentOnboardingStep =
-    ONBOARDING_STEPS.BUSINESS_CATEGORY;
+  business.category = data.category.categoryId;
+
+  business.headquarters = {
+    address: data.headquarters.address.trim(),
+    city: data.headquarters.city.trim(),
+    state: data.headquarters.state.trim(),
+    country: data.headquarters.country.trim(),
+    postalCode: normalizeOptionalString(
+      data.headquarters.postalCode
+    ),
+  };
+
+  business.settings =
+    data.settings && typeof data.settings === "object"
+      ? data.settings
+      : {};
+
+  business.staff = Array.isArray(data.staff)
+    ? data.staff.map((member) => ({
+        fullName: member.fullName.trim(),
+        email: member.email.trim().toLowerCase(),
+        role: normalizeOptionalString(member.role) || "staff",
+        phone: normalizeOptionalString(member.phone),
+        invitationStatus: "not_invited",
+      }))
+    : [];
+
+  business.onboardingStatus = ONBOARDING_STATUS.COMPLETED;
+  business.onboardingCompletedAt = new Date();
+
+  // Keep the business inactive until your activation/verification process.
+  // This avoids making a business operational before any required checks.
+  business.status = BUSINESS_STATUS.INACTIVE;
+
+  // This assumes your ONBOARDING_STEPS constant has a REVIEW key.
+  business.currentOnboardingStep = ONBOARDING_STEPS.REVIEW;
 
   await business.save();
 

@@ -30,7 +30,8 @@ const RegisterPage = () => {
 
   useEffect(() => {
     console.log("[REGISTER] Register page mounted.");
-    console.log("[REGISTER] Current auth state:", {
+
+    console.log("[REGISTER] Current authentication state:", {
       isAuthenticated: useAuthStore.getState().isAuthenticated,
       isInitialized: useAuthStore.getState().isInitialized,
       hasUser: Boolean(useAuthStore.getState().user),
@@ -178,9 +179,10 @@ const RegisterPage = () => {
 
       console.log("4. Backend Google authentication completed.");
 
-      // Do not log credentials or access/refresh tokens.
-      console.log("5. Backend response details:", {
+      // Never log Google credentials or authentication tokens.
+      console.log("5. BACKEND GOOGLE RESPONSE:", {
         isNewUser: result?.isNewUser,
+        isNewUserType: typeof result?.isNewUser,
         hasUser: Boolean(result?.user),
         userId: result?.user?.id,
         email: result?.user?.email,
@@ -191,7 +193,7 @@ const RegisterPage = () => {
 
       const authState = useAuthStore.getState();
 
-      console.log("6. Zustand authentication state:", {
+      console.log("6. ZUSTAND AUTHENTICATION STATE:", {
         isAuthenticated: authState.isAuthenticated,
         isInitialized: authState.isInitialized,
         hasUser: Boolean(authState.user),
@@ -200,23 +202,28 @@ const RegisterPage = () => {
       });
 
       if (!authState.isAuthenticated || !authState.accessToken) {
+        console.error("Authentication store was not updated correctly.");
+
         throw new Error(
           "Google login returned, but the authentication store was not updated.",
         );
       }
 
+      // NEW GOOGLE USER
       if (result?.isNewUser === true) {
-        console.log("7. New Google user detected.");
-        console.log("8. Destination: /onboarding-welcome");
+        console.log("7. RESULT: NEW GOOGLE USER.");
+        console.log("8. REDIRECTING TO: /onboarding-welcome");
 
         navigate("/onboarding-welcome", {
           replace: true,
         });
 
-        console.log("9. Onboarding welcome navigation requested.");
+        console.log("9. Welcome page navigation requested.");
+
+        // EXISTING GOOGLE USER
       } else if (result?.isNewUser === false) {
-        console.log("7. Existing Google user detected.");
-        console.log("8. Destination: /dashboard");
+        console.log("7. RESULT: EXISTING GOOGLE USER.");
+        console.log("8. REDIRECTING TO: /dashboard");
 
         navigate("/dashboard", {
           replace: true,
@@ -225,7 +232,7 @@ const RegisterPage = () => {
         console.log("9. Dashboard navigation requested.");
       } else {
         console.error(
-          "Backend did not return a valid isNewUser boolean.",
+          "BACKEND ERROR: isNewUser is missing or is not a boolean.",
           result,
         );
 
@@ -235,12 +242,13 @@ const RegisterPage = () => {
       }
     } catch (err) {
       console.error("[GOOGLE AUTH] AUTHENTICATION FAILED.");
+
       console.error("Error message:", err.message);
       console.error("HTTP status:", err.response?.status);
       console.error("Backend response:", err.response?.data);
       console.error("Full error:", err);
 
-      console.log("Auth state after failure:", {
+      console.log("Authentication state after failure:", {
         isAuthenticated: useAuthStore.getState().isAuthenticated,
         hasUser: Boolean(useAuthStore.getState().user),
         hasAccessToken: Boolean(useAuthStore.getState().accessToken),
